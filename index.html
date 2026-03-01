@@ -2,98 +2,597 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>树障点云数据的智能分析问数助手</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- Import Three.js from CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Import OrbitControls -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <!-- Import PLYLoader -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/PLYLoader.js"></script>
-    <!-- Import Marked.js for Markdown rendering -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空景智巡 SkySight AI - 无人机电力巡检 AI 助手</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        [v-cloak] { display: none; }
+        body { font-family: 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+        .report-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .animate-in { animation: slideUp 0.4s ease-out forwards; }
+        .sample-image:active { transform: scale(0.95); transition: transform 0.1s; }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .bg-mesh {
+            background-color: #f8fafc;
+            background-image: radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.05) 0, transparent 50%), 
+                              radial-gradient(at 50% 0%, rgba(147, 197, 253, 0.05) 0, transparent 50%);
+        }
+    </style>
 </head>
-<body>
-    <div id="app">
-        <!-- Header / Info Panel -->
-        <header class="header">
-            <div class="title-row">
-                <h1>树障点云数据的智能分析问数助手</h1>
-                <span class="status-badge">在线</span>
-            </div>
-            <div class="profile-info">
-                <p>开发者: 喻志豪 (AI应用测试工程师)</p>
-                <p class="subtitle">基于树障缺陷分析经验构建 | 模拟演示版</p>
-            </div>
-            <!-- File Upload Action -->
-            <div class="header-actions">
-                <input type="file" id="file-upload" accept=".ply,.las" style="display: none;">
-                <button id="upload-btn" class="action-btn">
-                    <span class="icon">📂</span> 上传点云数据
-                </button>
+<body class="bg-mesh min-h-screen text-slate-900 overflow-x-hidden">
+    <div id="app" v-cloak class="flex flex-col min-h-screen">
+        <!-- Modern Header -->
+        <header class="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200 px-3 md:px-8 py-2 md:py-3">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center gap-2 group cursor-pointer">
+                    <div class="bg-blue-600 p-1.5 rounded-lg shadow-sm group-hover:shadow-blue-200 transition-all">
+                        <i class="fas fa-eye text-white text-base md:text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base md:text-lg font-bold tracking-tight text-slate-900 leading-none">空景智巡 SkySight AI</h1>
+                        <p class="text-[9px] md:text-[10px] text-slate-400 font-medium uppercase tracking-widest mt-0.5">Drone Inspection · By 喻志豪</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 md:gap-3">
+                    <div class="hidden xs:flex items-center bg-emerald-50 text-emerald-600 px-2 md:px-3 py-0.5 md:py-1 rounded-full text-[10px] md:text-xs font-semibold border border-emerald-100">
+                        <span class="w-1 h-1 md:w-1.5 md:h-1.5 bg-emerald-500 rounded-full mr-1.5 md:mr-2 animate-pulse"></span>
+                        实时运行
+                    </div>
+                    <button class="text-slate-400 hover:text-slate-600 transition-colors">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
             </div>
         </header>
 
-        <!-- 3D Viewer Container -->
-        <div id="viewer-container">
-            <div class="viewer-hint" id="viewer-hint">
-                <span class="icon">🖱️</span> 点云图可拖拽、缩放查看
-            </div>
-        </div>
+        <main class="flex-grow max-w-7xl mx-auto w-full p-3 md:p-6 lg:p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8">
+                
+                <!-- Sidebar / Left Column -->
+                <aside class="lg:col-span-4 space-y-4 md:space-y-6">
+                    <!-- Upload Section -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-4 md:p-5 border-b border-slate-100">
+                            <h2 class="font-bold flex items-center text-slate-800 text-sm md:text-base">
+                                <i class="fas fa-camera-retro mr-2 text-blue-500"></i> 数据采集
+                            </h2>
+                        </div>
+                        <div class="p-4 md:p-5 space-y-4 md:space-y-5">
+                            <div 
+                                @dragover.prevent="dragging = true" 
+                                @dragleave.prevent="dragging = false"
+                                @drop.prevent="handleDrop"
+                                :class="['relative group border-2 border-dashed rounded-xl overflow-hidden transition-all duration-300', 
+                                        dragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200 hover:border-blue-300 hover:bg-slate-50/50']"
+                                @click="$refs.fileInput.click()"
+                            >
+                                <input type="file" ref="fileInput" class="hidden" accept="image/*" @change="handleFileUpload">
+                                
+                                <div v-if="!previewUrl" class="py-8 md:py-12 flex flex-col items-center justify-center space-y-2 md:space-y-3 cursor-pointer">
+                                    <div class="w-10 h-10 md:w-12 md:h-12 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 group-hover:text-blue-500 group-hover:bg-blue-50 transition-all">
+                                        <i class="fas fa-cloud-arrow-up text-lg md:text-xl"></i>
+                                    </div>
+                                    <div class="text-center">
+                                        <p class="text-xs md:text-sm font-semibold text-slate-700">上传巡检照片</p>
+                                        <p class="text-[10px] md:text-xs text-slate-400 mt-1">支持拖拽或直接点击</p>
+                                    </div>
+                                </div>
+                                
+                                <div v-else class="relative aspect-video group">
+                                    <img :src="previewUrl" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                                    <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all"></div>
+                                    <button @click.stop="clearFile" class="absolute top-2 right-2 md:top-3 md:right-3 w-7 h-7 md:w-8 md:h-8 bg-white/90 backdrop-blur rounded-full shadow-md flex items-center justify-center text-slate-600 hover:text-red-500 hover:scale-110 transition-all z-10">
+                                        <i class="fas fa-times text-xs md:text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
 
-        <!-- Chat / Interaction Interface -->
-        <div class="chat-interface" id="chat-interface">
-            <!-- Chat Hint -->
-            <div class="chat-hint" id="chat-hint">
-                点击图标开启对话分析 <span class="arrow">➡️</span>
-            </div>
-            <!-- Chat Controls (Minimize / Expand) -->
-            <div class="chat-controls">
-                <button class="control-btn" id="expand-btn" title="Expand/Restore">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
-                </button>
-                <button class="control-btn" id="minimize-btn" title="Minimize">
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                </button>
-            </div>
+                            <div class="space-y-1.5 md:space-y-2">
+                                <label class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider ml-1">任务备注</label>
+                                <textarea 
+                                    v-model="description" 
+                                    class="w-full border border-slate-200 rounded-xl p-2.5 md:p-3 text-xs md:text-sm focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none transition-all resize-none bg-slate-50/30"
+                                    placeholder="补充现场工况或特定观察点..."
+                                    rows="2"
+                                ></textarea>
+                            </div>
 
-            <!-- Minimized Icon (Visible only when minimized) -->
-            <div class="chat-toggle-icon">
-                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            </div>
+                            <button 
+                                @click="analyzeImage()" 
+                                :disabled="(!selectedFile && !selectedSampleId && !description) || analyzing"
+                                class="w-full py-2.5 md:py-3.5 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-sm md:text-base transition-all shadow-lg shadow-slate-200 disabled:shadow-none flex items-center justify-center gap-2 group"
+                            >
+                                <i v-if="analyzing" class="fas fa-spinner fa-spin"></i>
+                                <i v-else class="fas fa-wand-magic-sparkles group-hover:rotate-12 transition-transform"></i>
+                                {{ analyzing ? '深度神经网络分析中...' : '开始智能视觉分析' }}
+                            </button>
+                        </div>
+                    </section>
 
-            <div class="chat-messages" id="chat-messages">
-                <div class="message system">
-                    <div class="avatar">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"></rect><circle cx="12" cy="5" r="2"></circle><path d="M12 7v4"></path><line x1="8" y1="16" x2="8" y2="16"></line><line x1="16" y1="16" x2="16" y2="16"></line></svg>
-                    </div>
-                    <div class="content">
-                        你好！我是基于喻志豪过往项目经验（树障缺陷分析软件）构建的智能点云助手。<br>
-                        已加载默认点云数据（输电线路树障场景）。<br>
-                        你可以问我：<br>
-                        1. "统计当前点云密度"<br>
-                        2. "标记疑似树障区域"<br>
-                        3. "检测电力线距离"
+                    <!-- Test Samples -->
+                    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-4 md:p-5 border-b border-slate-100 flex justify-between items-center">
+                            <h2 class="text-[10px] md:text-xs font-bold text-slate-500 uppercase tracking-wider">历史样本参考</h2>
+                            <span class="text-[10px] text-blue-500 font-medium animate-pulse">点击图片快速测试</span>
+                        </div>
+                        <div class="p-3 md:p-4 grid grid-cols-3 gap-2 md:gap-3">
+                            <div 
+                                v-for="sample in testSamples" 
+                                :key="sample.id"
+                                @click="selectSample(sample)"
+                                class="cursor-pointer group relative aspect-square sample-image"
+                            >
+                                <img :src="sample.url" class="w-full h-full object-cover rounded-xl border-2 transition-all shadow-sm" 
+                                     :class="selectedSampleId === sample.id ? 'border-blue-500 scale-95' : 'border-transparent group-hover:scale-105 group-hover:shadow-md'">
+                                <div class="absolute inset-0 flex items-center justify-center bg-blue-600/10 opacity-0 group-hover:opacity-100 transition-opacity rounded-xl">
+                                    <div class="bg-white/90 p-1.5 rounded-full shadow-sm">
+                                        <i class="fas fa-play text-blue-600 text-[10px]"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </aside>
+
+                <!-- Right Column / Main Content -->
+                <div class="lg:col-span-8 flex flex-col gap-6">
+                    
+                    <!-- Report View -->
+                    <transition name="report">
+                        <div v-if="result" ref="reportSection" class="report-card bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden animate-in shrink-0">
+                            <div class="bg-slate-900 p-5 flex justify-between items-center">
+                                <h2 class="text-white font-bold flex items-center text-sm md:text-base">
+                                    <i class="fas fa-file-waveform mr-2 text-blue-400"></i> 巡检分析报告
+                                </h2>
+                                <div class="flex items-center gap-3">
+                                    <div class="flex flex-col items-end">
+                                        <span class="text-[10px] text-slate-400 uppercase font-bold tracking-widest leading-none mb-1">置信水平</span>
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-20 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                                                <div :class="['h-full rounded-full transition-all duration-1000', getSeverityColor(result.defect_probability)]" 
+                                                     :style="{ width: (result.defect_probability * 100) + '%' }"></div>
+                                            </div>
+                                            <span class="text-xs font-mono font-bold text-white">{{ (result.defect_probability * 100).toFixed(1) }}%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-5">
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                    <!-- Metric Card: Severity -->
+                                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-start gap-3">
+                                        <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0', getSeverityIconBg(result.severity)]">
+                                            <i :class="['fas text-sm', getSeverityIcon(result.severity), getSeverityIconColor(result.severity)]"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">严重程度</p>
+                                            <p :class="['text-sm font-bold', getSeverityTextColor(result.severity)]">{{ result.severity }}</p>
+                                        </div>
+                                    </div>
+                                    <!-- Metric Card: Urgency -->
+                                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-start gap-3">
+                                        <div :class="['w-9 h-9 rounded-xl flex items-center justify-center shrink-0', getUrgencyIconBg(result.urgency)]">
+                                            <i :class="['fas fa-clock text-sm', getUrgencyIconColor(result.urgency)]"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">处理时效</p>
+                                            <p :class="['text-sm font-bold', getUrgencyTextColor(result.urgency)]">{{ result.urgency }}</p>
+                                        </div>
+                                    </div>
+                                    <!-- Metric Card: Components -->
+                                    <div class="bg-slate-50 rounded-2xl p-3 border border-slate-100 flex items-start gap-3">
+                                        <div class="w-9 h-9 bg-blue-50 rounded-xl flex items-center justify-center shrink-0">
+                                            <i class="fas fa-layer-group text-blue-500 text-sm"></i>
+                                        </div>
+                                        <div>
+                                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-0.5">受影响部件</p>
+                                            <div class="flex flex-wrap gap-1 mt-1">
+                                                <span v-for="comp in result.affected_components" :key="comp" class="text-[10px] bg-blue-100/50 text-blue-600 px-1.5 py-0.5 rounded font-semibold">
+                                                    {{ comp }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">检测目标</label>
+                                            <div class="flex flex-wrap gap-1.5">
+                                                <span v-for="obj in result.detected_objects" :key="obj" class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-lg text-[11px] font-medium border border-slate-200">
+                                                    {{ obj }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">缺陷诊断</label>
+                                            <p class="text-sm font-bold text-slate-800 leading-relaxed">{{ result.defect_description }}</p>
+                                        </div>
+                                    </div>
+
+                                    <div class="p-3.5 bg-amber-50 rounded-2xl border border-amber-100">
+                                        <label class="text-[10px] font-bold text-amber-600 uppercase tracking-wider mb-1 block">潜在风险评估</label>
+                                        <p class="text-sm text-amber-800 leading-relaxed">{{ result.risk_assessment }}</p>
+                                    </div>
+
+                                    <div class="p-3.5 bg-blue-50 rounded-2xl border border-blue-100">
+                                        <label class="text-[10px] font-bold text-blue-600 uppercase tracking-wider mb-1 block">专家级运维建议</label>
+                                        <div class="text-sm text-blue-900 leading-relaxed italic flex gap-2">
+                                            <i class="fas fa-quote-left text-blue-200 mt-1"></i>
+                                            <p>{{ result.recommendation }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </transition>
+
+                    <!-- Integrated Chat System -->
+                    <div v-if="result" class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col h-[600px] overflow-hidden">
+                        <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                            <h2 class="font-bold flex items-center text-slate-800">
+                                <i class="fas fa-robot mr-2 text-indigo-500"></i> 智能巡检 Agent
+                            </h2>
+                            <button @click="messages = []" v-if="messages.length > 0" class="text-[10px] font-bold text-slate-400 hover:text-red-400 transition-colors uppercase tracking-widest">
+                                清空会话
+                            </button>
+                        </div>
+                        
+                        <!-- Messages Container -->
+                        <div class="flex-grow p-6 overflow-y-auto space-y-6 custom-scrollbar" ref="chatBox">
+                            <div v-if="messages.length === 0" class="h-full flex flex-col items-center justify-center text-center px-8">
+                                <div class="w-16 h-16 bg-slate-100 rounded-3xl flex items-center justify-center mb-4">
+                                    <i class="fas fa-comment-dots text-slate-300 text-2xl"></i>
+                                </div>
+                                <h3 class="font-bold text-slate-800 mb-1">智能对话分析</h3>
+                                <p class="text-xs text-slate-400 leading-relaxed">分析完成后，您可以询问“查看历史记录”、“评估维修成本”或“生成带图工单”</p>
+                            </div>
+                            
+                            <div v-for="(msg, idx) in messages" :key="idx" :class="['flex', msg.role === 'user' ? 'justify-end' : 'justify-start']">
+                                <div :class="['max-w-[90%] md:max-w-[80%] rounded-2xl px-4 py-3 text-sm shadow-sm transition-all', 
+                                              msg.role === 'user' ? 'bg-slate-900 text-white rounded-tr-none' : 'bg-slate-50 text-slate-800 rounded-tl-none border border-slate-100']">
+                                    <div v-if="msg.role === 'assistant'" class="prose prose-sm max-w-none prose-slate" v-html="formatMessage(msg.content)"></div>
+                                    <span v-else class="font-medium">{{ msg.content }}</span>
+                                </div>
+                            </div>
+                            
+                            <div v-if="typing" class="flex justify-start">
+                                <div class="bg-slate-50 rounded-2xl px-4 py-3 text-sm rounded-tl-none border border-slate-100 flex items-center gap-2">
+                                    <div class="flex gap-1">
+                                        <span class="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce" style="animation-delay: 0.1s"></span>
+                                        <span class="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                                        <span class="w-1.5 h-1.5 bg-slate-300 rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+                                    </div>
+                                    <span class="text-xs text-slate-400 font-medium italic">Agent 正在深度分析中...</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Modern Chat Input -->
+                        <div class="p-4 border-t border-slate-100">
+                            <div class="relative flex items-center">
+                                <input 
+                                    v-model="userInput" 
+                                    @keyup.enter="sendMessage"
+                                    type="text" 
+                                    class="w-full bg-slate-100 border-none rounded-2xl pl-5 pr-14 py-3.5 text-sm focus:ring-2 focus:ring-blue-500/20 focus:bg-white transition-all outline-none"
+                                    placeholder="输入指令或追问细节..."
+                                >
+                                <button 
+                                    @click="sendMessage"
+                                    :disabled="!userInput.trim() || typing"
+                                    class="absolute right-2 w-10 h-10 bg-slate-900 text-white rounded-xl flex items-center justify-center hover:bg-slate-800 disabled:bg-slate-200 transition-all shadow-md active:scale-95"
+                                >
+                                    <i class="fas fa-arrow-up text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-            <!-- Quick Actions -->
-            <div class="quick-actions">
-                <button class="chip" onclick="handleChipClick('统计密度')">统计密度</button>
-                <button class="chip" onclick="handleChipClick('标记树障')">标记树障</button>
-                <button class="chip" onclick="handleChipClick('生成测试报告')">生成测试报告</button>
-                <button class="chip" onclick="handleChipClick('检测模型漂移')">检测模型漂移</button>
-            </div>
-            <div class="input-area">
-                <input type="text" id="user-input" placeholder="输入指令，例如：标记树障..." autocomplete="off">
-                <button id="send-btn">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-                </button>
-            </div>
-        </div>
+        </main>
+        
+        <footer class="mt-auto py-6 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            &copy; 2026 SkySight AI Technology &middot; Powered by Vision Agent
+        </footer>
     </div>
 
-    <script src="app.js"></script>
+    <script>
+        const { createApp, ref, onMounted, nextTick } = Vue;
+
+        createApp({
+            setup() {
+                const dragging = ref(false);
+                const selectedFile = ref(null);
+                const previewUrl = ref(null);
+                const description = ref('');
+                const analyzing = ref(false);
+                const result = ref(null);
+                const userInput = ref('');
+                const messages = ref([]);
+                const typing = ref(false);
+                const chatBox = ref(null);
+                const reportSection = ref(null);
+                const selectedSampleId = ref(null);
+                const currentScenario = ref(null);
+                const currentSampleUrl = ref(null);
+
+                const testSamples = [
+                    { id: 'sample1', name: '异物挂网', url: '/tests/导线上异物.jpg', scenario: 'foreign' },
+                    { id: 'sample2', name: '导线散股', url: '/tests/导线散股.jpg', scenario: 'broken' },
+                    { id: 'sample3', name: '导线覆冰', url: '/tests/导线覆冰.jpg', scenario: 'icing' }
+                ];
+
+                const handleFileUpload = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        selectedSampleId.value = null;
+                        currentScenario.value = null;
+                        currentSampleUrl.value = null;
+                        setFile(file);
+                    }
+                };
+
+                const handleDrop = (e) => {
+                    dragging.value = false;
+                    const file = e.dataTransfer.files[0];
+                    if (file && file.type.startsWith('image/')) {
+                        selectedSampleId.value = null;
+                        currentScenario.value = null;
+                        currentSampleUrl.value = null;
+                        setFile(file);
+                    }
+                };
+
+                const setFile = (file) => {
+                    selectedFile.value = file;
+                    previewUrl.value = URL.createObjectURL(file);
+                };
+
+                const selectSample = (sample) => {
+                    selectedSampleId.value = sample.id;
+                    selectedFile.value = null;
+                    previewUrl.value = sample.url;
+                    currentSampleUrl.value = sample.url;
+                    currentScenario.value = sample.scenario;
+                };
+
+                const clearFile = () => {
+                    selectedFile.value = null;
+                    previewUrl.value = null;
+                    selectedSampleId.value = null;
+                    currentScenario.value = null;
+                    currentSampleUrl.value = null;
+                };
+
+                const analyzeImage = async (scenarioId = null, sampleUrl = null) => {
+                    const targetScenario = scenarioId || currentScenario.value;
+                    const targetSampleUrl = sampleUrl || currentSampleUrl.value;
+
+                    analyzing.value = true;
+                    try {
+                        const formData = new FormData();
+                        if (selectedFile.value) {
+                            formData.append('file', selectedFile.value);
+                        } else if (targetSampleUrl) {
+                            formData.append('sample_url', targetSampleUrl);
+                        }
+                        
+                        formData.append('description', description.value);
+                        if (targetScenario) {
+                            formData.append('scenario', targetScenario);
+                        }
+
+                        const response = await fetch('/api/analyze', {
+                            method: 'POST',
+                            body: formData
+                        });
+                        
+                        const data = await response.json();
+                        result.value = data.result;
+                        
+                        messages.value.push({
+                            role: 'assistant',
+                            content: `分析完成！检测到 **${data.result.defect_description}**。我已经为您生成了详细的巡检分析报告，您可以继续追问相关细节。`
+                        });
+                        
+                        scrollToBottom();
+                        scrollToReport();
+                    } catch (error) {
+                        console.error('Analysis failed:', error);
+                        alert('分析请求失败，请检查后端连接');
+                    } finally {
+                        analyzing.value = false;
+                    }
+                };
+
+                const sendMessage = async () => {
+                    if (!userInput.value.trim() || typing.value) return;
+
+                    const userMsg = userInput.value;
+                    messages.value.push({ role: 'user', content: userMsg });
+                    userInput.value = '';
+                    typing.value = true;
+                    
+                    const assistantMsgIndex = messages.value.length;
+                    messages.value.push({ role: 'assistant', content: '' });
+                    
+                    scrollToBottom();
+
+                    try {
+                        const response = await fetch('/api/chat/completions', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                message: userMsg,
+                                context: result.value
+                            })
+                        });
+                        
+                        const reader = response.body.getReader();
+                        const decoder = new TextDecoder();
+                        let done = false;
+                        let fullContent = '';
+                        
+                        while (!done) {
+                            const { value, done: readerDone } = await reader.read();
+                            done = readerDone;
+                            
+                            if (value) {
+                                const chunk = decoder.decode(value, { stream: true });
+                                const lines = chunk.split('\n');
+                                
+                                for (const line of lines) {
+                                    if (line.startsWith('data: ')) {
+                                        const dataStr = line.slice(6);
+                                        
+                                        if (dataStr === '[DONE]') {
+                                            done = true;
+                                            break;
+                                        }
+                                        
+                                        try {
+                                            const data = JSON.parse(dataStr);
+                                            if (data.content) {
+                                                fullContent += data.content;
+                                                messages.value[assistantMsgIndex].content = fullContent;
+                                                scrollToBottom();
+                                            }
+                                        } catch (e) {
+                                            console.error('Failed to parse SSE data:', e);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        messages.value[assistantMsgIndex].content = '抱歉，我现在无法回答。请确保后端服务正常运行。';
+                    } finally {
+                        typing.value = false;
+                        scrollToBottom();
+                    }
+                };
+
+                const scrollToBottom = () => {
+                    nextTick(() => {
+                        if (chatBox.value) {
+                            chatBox.value.scrollTop = chatBox.value.scrollHeight;
+                        }
+                    });
+                };
+
+                const scrollToReport = () => {
+                    nextTick(() => {
+                        if (reportSection.value) {
+                            // 给一点点延迟让动画开始
+                            setTimeout(() => {
+                                reportSection.value.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }, 100);
+                        }
+                    });
+                };
+
+                // Helper functions for UI
+                const getSeverityColor = (prob) => {
+                    if (prob > 0.9) return 'bg-red-500';
+                    if (prob > 0.7) return 'bg-amber-500';
+                    return 'bg-emerald-500';
+                };
+
+                const getSeverityIcon = (severity) => {
+                    switch(severity) {
+                        case '高': return 'fa-triangle-exclamation';
+                        case '中': return 'fa-circle-exclamation';
+                        case '低': return 'fa-circle-check';
+                        default: return 'fa-info-circle';
+                    }
+                };
+
+                const getSeverityIconBg = (severity) => {
+                    switch(severity) {
+                        case '高': return 'bg-red-50';
+                        case '中': return 'bg-amber-50';
+                        case '低': return 'bg-emerald-50';
+                        default: return 'bg-slate-50';
+                    }
+                };
+
+                const getSeverityIconColor = (severity) => {
+                    switch(severity) {
+                        case '高': return 'text-red-500';
+                        case '中': return 'text-amber-500';
+                        case '低': return 'text-emerald-500';
+                        default: return 'text-slate-500';
+                    }
+                };
+
+                const getSeverityTextColor = (severity) => {
+                    switch(severity) {
+                        case '高': return 'text-red-600';
+                        case '中': return 'text-amber-600';
+                        case '低': return 'text-emerald-600';
+                        default: return 'text-slate-600';
+                    }
+                };
+
+                const getUrgencyIconBg = (urgency) => {
+                    switch(urgency) {
+                        case '立即': return 'bg-red-50';
+                        case '48小时内': return 'bg-orange-50';
+                        case '计划内': return 'bg-blue-50';
+                        default: return 'bg-slate-50';
+                    }
+                };
+
+                const getUrgencyIconColor = (urgency) => {
+                    switch(urgency) {
+                        case '立即': return 'text-red-500';
+                        case '48小时内': return 'text-orange-500';
+                        case '计划内': return 'text-blue-500';
+                        default: return 'text-slate-500';
+                    }
+                };
+
+                const getUrgencyTextColor = (urgency) => {
+                    switch(urgency) {
+                        case '立即': return 'text-red-600';
+                        case '48小时内': return 'text-orange-600';
+                        case '计划内': return 'text-blue-600';
+                        default: return 'text-slate-600';
+                    }
+                };
+
+                const formatMessage = (text) => {
+                    return text
+                        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                        .replace(/\n/g, '<br>')
+                        .replace(/- /g, '• ');
+                };
+
+                return {
+                    dragging, selectedFile, previewUrl, description, analyzing,
+                    result, userInput, messages, typing, chatBox, reportSection,
+                    testSamples, selectedSampleId,
+                    handleFileUpload, handleDrop, clearFile, 
+                    selectSample, analyzeImage, sendMessage, 
+                    getSeverityColor, getSeverityIcon, getSeverityIconBg, 
+                    getSeverityIconColor, getSeverityTextColor,
+                    getUrgencyIconBg, getUrgencyIconColor, getUrgencyTextColor, formatMessage
+                };
+            }
+        }).mount('#app');
+    </script>
 </body>
 </html>

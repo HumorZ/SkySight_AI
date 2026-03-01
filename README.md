@@ -1,46 +1,71 @@
-# 树障点云数据的智能分析问数助手
+# 空景智巡 SkySight AI - 无人机电力巡检 AI 助手
 
-[English Version](./README_EN.md)
+[English Version](#english-version)
 
-这是一个基于 Web 的 3D 点云分析工具，专为电力线路树障（树木障碍）缺陷检测和智能分析而设计。通过集成大语言模型（LLM）和点云处理算法，用户可以通过自然语言对话对 3D 点云数据进行深度分析。
+**空景智巡 (SkySight AI)** 是一款基于大语言模型（LLM）和计算机视觉（CV）技术的智能电力巡检分析系统。它能够自动识别无人机巡检照片中的电力设备及其缺陷，生成专业的巡检分析报告，并提供智能 Agent 进行交互式问答，辅助电力运维人员高效决策。
 
-## 主要功能
+**开发者**: 喻志豪 (Yu Zhihao)
 
-- **3D 点云可视化**: 支持加载和展示 PLY 格式的 3D 点云数据（如电力线、树木、地面）。
-- **智能对话分析**: 通过 AI 助手，用户可以咨询关于点云密度、树障风险、电力线距离等专业问题。
-- **自动加载与替换**: 页面启动时自动加载默认树障场景（`03_danger_tree_obstacle.ply`），并支持用户上传自定义数据进行实时分析。
-- **全平台适配**: 优化了 PC 端（默认展开对话框）和移动端（引导式对话图标）的交互体验。
-- **自动化工具集成**: 后端集成了点云统计、缺陷检测、距离测量等专业分析工具。
+---
 
-## 快速开始
+## 🌟 核心功能
+
+- **智能视觉分析**: 自动识别输电导线、绝缘子、杆塔等电力设备，并精准检测异物挂载、伞裙破损、导线散股等多种缺陷。
+- **专业报告生成**: 生成包含缺陷严重程度、处理紧急程度、受影响部件、风险评估及专家建议的结构化报告。
+- **智能巡检 Agent**: 支持基于图片和报告背景的流式对话，协助分析缺陷详情、评估维修方案或提供专业建议。
+
+## 🛠️ 技术栈
+
+- **前端**: Vue 3, Tailwind CSS, Font Awesome
+- **后端**: Flask (Python), OpenAI SDK (接入火山引擎大模型)
+- **分析引擎**: 多模态大语言模型 (VLM) + Few-Shot Prompting 优化
+
+## 🚀 快速开始
 
 ### 1. 环境准备
-- Python 3.12+
-- 已安装 `pip`
+确保已安装 Python 3.8+。
 
 ### 2. 安装依赖
 ```bash
 pip install -r requirements.txt
 ```
 
-### 3. 配置
-在 `config/config.json` 中配置您的 API 密钥和模型信息（请参考 `config/config.json.example`）。
-
-### 4. 启动服务
-```bash
-# 前台启动
-python3 server.py
-
-# 后台启动 (推荐)
-nohup python3 server.py > server.log 2>&1 &
+### 3. 配置文件
+在 `config/config.json` 中配置您的 API 密钥：
+```json
+{
+  "api_key": "YOUR_API_KEY",
+  "base_url": "https://ark.cn-beijing.volces.com/api/v3/",
+  "model": "YOUR_ENDPOINT_ID"
+}
 ```
-访问地址: `http://localhost:8080`
 
-## 技术栈
-
-- **前端**: Three.js (3D 渲染), OrbitControls, Marked.js
-- **后端**: Flask (Python), LangChain/LangGraph (AI 编排)
-- **数据格式**: PLY (Polygon File Format)
+### 4. 运行项目
+```bash
+cd backend
+python app.py
+```
+访问 `http://localhost:5001` 即可进入系统。
 
 ---
-*开发者: 喻志豪 (AI 应用测试工程师)*
+
+<h2 id="english-version">English Version</h2>
+
+**SkySight AI** is an intelligent power inspection analysis system powered by Large Language Models (LLM) and Computer Vision (CV). It automatically identifies power equipment and defects from drone inspection photos, generates professional analysis reports, and provides an AI Agent for interactive Q&A to assist maintenance personnel in decision-making.
+
+**Developer**: Yu Zhihao
+
+### 🌟 Key Features
+- **Intelligent Vision Analysis**: Detects power equipment like lines, insulators, and towers, identifying defects such as foreign objects, broken skirts, and loose strands.
+- **Professional Report Generation**: Provides structured reports with severity, urgency, affected components, risk assessment, and expert recommendations.
+- **Intelligent Inspection Agent**: Supports streaming dialogue based on images and report context, helping analyze defect details, evaluate repair options, or provide professional advice.
+
+### 🛠️ Tech Stack
+- **Frontend**: Vue 3, Tailwind CSS, Font Awesome
+- **Backend**: Flask (Python), OpenAI SDK (VolcEngine Ark)
+- **Engine**: Multimodal VLM + Few-Shot Prompting
+
+### 🚀 Quick Start
+1. **Install Dependencies**: `pip install -r requirements.txt`
+2. **Configure**: Set your API key in `config/config.json`.
+3. **Run**: Execute `python backend/app.py` and visit `http://localhost:5001`.

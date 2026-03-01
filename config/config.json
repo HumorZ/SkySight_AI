@@ -1,0 +1,8 @@
+{
+    "api_key": "0493bb99-4985-4e7a-891f-d6a7d863451e",
+    "base_url": "https://ark.cn-beijing.volces.com/api/v3/",
+    "model": "ep-20250827150247-kgx5b",
+    "emb_api_key": "0493bb99-4985-4e7a-891f-d6a7d863451e",
+    "emb_base_url": "https://ark.cn-beijing.volces.com/api/v3/",
+    "embedding_model": "ep-20250109154050-kgrwv"
+}
